@@ -225,12 +225,4 @@ Implemented in `src/04_incremental_and_perf.py`.
 
 ---
 
-## 6. Screenshot Evidence
 
-![Dataset Download](screenshots/01_dataset_download.png)
-![Explicit Schema and Storage Comparison](screenshots/02_schema_and_storage.png)
-![CSV vs Parquet Benchmarks and Q2 Plan](screenshots/03_csv_vs_parquet_benchmarks.png)
-![Data Quality and Gold Delta Tables](screenshots/04_dq_and_silver_gold.png)
-![Delta Operations, Time Travel, and History](screenshots/05_delta_ops_and_history.png)
-![Incremental Batches and History](screenshots/06_incremental_history.png)
-![Optimization Execution Plans](screenshots/07_optimization_plans.png)
