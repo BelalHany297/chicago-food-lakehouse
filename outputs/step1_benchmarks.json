@@ -1,0 +1,44 @@
+{
+  "rows": 320014,
+  "min_date": "2010-01-04",
+  "max_date": "2026-12-16",
+  "null_dates": 0,
+  "target_year": 2025,
+  "csv_size_mb": 341.63,
+  "unpartitioned_snappy_mb": 97.23,
+  "unpartitioned_write_s": 6.4,
+  "codecs": [
+    {
+      "codec": "snappy",
+      "size_mb": 109.42,
+      "write_time_s": 4.35
+    },
+    {
+      "codec": "gzip",
+      "size_mb": 63.8,
+      "write_time_s": 14.25
+    },
+    {
+      "codec": "zstd",
+      "size_mb": 57.42,
+      "write_time_s": 10.4
+    }
+  ],
+  "timings": {
+    "Q1_OutcomesByYearRisk": {
+      "csv_s": 3.796,
+      "parquet_s": 0.7526,
+      "speedup_x": 5.04
+    },
+    "Q2_SingleYearFacilityFails": {
+      "csv_s": 3.1917,
+      "parquet_s": 0.3135,
+      "speedup_x": 10.18
+    },
+    "Q3_ZipFailRate": {
+      "csv_s": 3.391,
+      "parquet_s": 0.4917,
+      "speedup_x": 6.9
+    }
+  }
+}

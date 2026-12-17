@@ -1,0 +1,146 @@
+:: loading settings :: url = jar:file:/D:/big%20data/chicago-food-lakehouse/.venv/Lib/site-packages/pyspark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+=== Layer 1: Bronze Delta ===
+Bronze row count: 320014
++--------------------+------+
+|results             |count |
++--------------------+------+
+|Pass                |165705|
+|Fail                |61605 |
+|Pass w/ Conditions  |47321 |
+|Out of Business     |26123 |
+|No Entry            |14468 |
+|Not Ready           |4696  |
+|Business Not Located|96    |
++--------------------+------+
+
+
+=== Layer 2: Silver Schema ===
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- license_number: string (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- location: string (nullable = true)
+ |-- inspection_date: date (nullable = true)
+ |-- inspection_year: integer (nullable = true)
+ |-- _ingested_at: timestamp (nullable = true)
+ |-- _source_layer: string (nullable = true)
+ |-- violation_codes: array (nullable = true)
+ |    |-- element: string (containsNull = true)
+ |-- violation_count: integer (nullable = true)
+
+=== Parsed Violations Sample (silver_inspections) ===
++-------------+----------------------------+------------------+---------------+----------------------------------------------+
+|inspection_id|dba_name                    |results           |violation_count|violation_codes                               |
++-------------+----------------------------+------------------+---------------+----------------------------------------------+
+|2015575      |FERMIN'S POULTRY INC        |Pass w/ Conditions|6              |[3, 5, 10, 49, 53, 55]                        |
+|2015586      |LITTLE KIDS VILLAGE LEARNING|Pass w/ Conditions|3              |[5, 38, 55]                                   |
+|2170226      |WHITE CASTLE #64            |Pass              |3              |[49, 55, 56]                                  |
+|2243964      |EL LLANO RESTAURANT         |Pass w/ Conditions|7              |[3, 5, 10, 23, 25, 52, 55]                    |
+|2243965      |CHINA PALACE                |Pass w/ Conditions|12             |[3, 5, 10, 16, 23, 36, 37, 49, 51, 55, 55, 58]|
++-------------+----------------------------+------------------+---------------+----------------------------------------------+
+only showing top 5 rows
+
+=== Exploded Violations Sample (silver_violations) ===
++-------------+-------+--------------+------------------------------------------------------------------------------------------------------------------------+
+|inspection_id|results|violation_code|violation_title                                                                                                         |
++-------------+-------+--------------+------------------------------------------------------------------------------------------------------------------------+
+|48227        |Pass   |32            |32. FOOD AND NON-FOOD CONTACT SURFACES PROPERLY DESIGNED, CONSTRUCTED AND MAINTAINED                                    |
+|48227        |Pass   |33            |33. FOOD AND NON-FOOD CONTACT EQUIPMENT UTENSILS CLEAN, FREE OF ABRASIVE DETERGENTS                                     |
+|48227        |Pass   |34            |34. FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COVING INSTALLED, DUST-LESS CLEANING METHODS USED               |
+|48227        |Pass   |35            |35. WALLS, CEILINGS, ATTACHED EQUIPMENT CONSTRUCTED PER CODE: GOOD REPAIR, SURFACES CLEAN AND DUST-LESS CLEANING METHODS|
+|48227        |Pass   |38            |38. VENTILATION: ROOMS AND EQUIPMENT VENTED AS REQUIRED: PLUMBING: INSTALLED AND MAINTAINED                             |
++-------------+-------+--------------+------------------------------------------------------------------------------------------------------------------------+
+only showing top 5 rows
+
+=== Data Quality Validation Results ===
++--------------------------+------------+------+-----------------------+
+|check_name                |record_count|status|checked_at             |
++--------------------------+------------+------+-----------------------+
+|bronze_total_rows         |320014      |INFO  |2026-12-17 21:43:56.223|
+|duplicates_removed        |0           |INFO  |2026-12-17 21:43:56.223|
+|silver_valid_rows         |320014      |PASS  |2026-12-17 21:43:56.223|
+|silver_quarantined_rows   |0           |PASS  |2026-12-17 21:43:56.223|
+|silver_exploded_violations|1034647     |INFO  |2026-12-17 21:43:56.223|
++--------------------------+------------+------+-----------------------+
+
+=== Layer 3: Gold Delta Tables Created ===
+Gold table `yearly_outcomes`: 112 rows
++---------------+--------------------+----------------+--------------+
+|inspection_year|results             |inspection_count|avg_violations|
++---------------+--------------------+----------------+--------------+
+|2010           |Business Not Located|10              |0.0           |
+|2010           |Fail                |4503            |4.61          |
+|2010           |Out of Business     |676             |0.0           |
++---------------+--------------------+----------------+--------------+
+only showing top 3 rows
+
+Gold table `risk_facility_summary`: 592 rows
++---------------+---------------------------------+-----------------+------+-----+---------------+-------------+
+|risk           |facility_type                    |total_inspections|passes|fails|pass_conditions|fail_rate_pct|
++---------------+---------------------------------+-----------------+------+-----+---------------+-------------+
+|Risk 2 (Medium)|Restaurant                       |31352            |19234 |6366 |5752           |20.3         |
+|Risk 2 (Medium)|Grocery Store                    |9964             |5380  |2793 |1791           |28.03        |
+|Risk 2 (Medium)|Pop-up Establishment Host-tier Ii|37               |30    |6    |1              |16.22        |
++---------------+---------------------------------+-----------------+------+-----+---------------+-------------+
+only showing top 3 rows
+
+Gold table `top_violations`: 110 rows
++--------------+------------------------------------------------------------------------------------------------------------------------+--------------+---------------------+
+|violation_code|violation_title                                                                                                         |total_mentions|in_failed_inspections|
++--------------+------------------------------------------------------------------------------------------------------------------------+--------------+---------------------+
+|55            |55. PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN                                                                   |87135         |28312                |
+|34            |34. FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COVING INSTALLED, DUST-LESS CLEANING METHODS USED               |71794         |19371                |
+|35            |35. WALLS, CEILINGS, ATTACHED EQUIPMENT CONSTRUCTED PER CODE: GOOD REPAIR, SURFACES CLEAN AND DUST-LESS CLEANING METHODS|64783         |18257                |
++--------------+------------------------------------------------------------------------------------------------------------------------+--------------+---------------------+
+only showing top 3 rows
+
+
+=== Delta CHECK Constraint Proof ===
+Added constraint `valid_inspection_year` CHECK (inspection_year IS NOT NULL AND inspection_year >= 2010)
+Expected violation caught (Py4JJavaError): An error occurred while calling o535.save.
+
+=== Delta Lake Operations Demo (silver_ops_demo) ===
+[v0 - Initial overwrite] rows=1000
+[v1 - APPEND] rows=1002
+[v2 - MERGE] rows=1003
++-------------+------------------+------------------+
+|inspection_id|dba_name          |results           |
++-------------+------------------+------------------+
+|999999991    |DEMO APPEND CAFE  |Pass              |
+|999999992    |DEMO APPEND BAKERY|Pass              |
+|999999993    |DEMO MERGED BISTRO|Pass w/ Conditions|
++-------------+------------------+------------------+
+
+[v3 - SCHEMA EVOLUTION] rows=1004 | new column present? True
+
+=== Time Travel Verification ===
+versionAsOf=0: rows=1000, cols=22, has data_source=False
+versionAsOf=1: rows=1002, 999999991 result=Fail
+latest (v3):   rows=1004, cols=23, has data_source=True, 999999991 result=Pass
+
+=== Delta Table History (silver_ops_demo) ===
++-------+-----------------------+---------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|version|timestamp              |operation|operationMetrics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
++-------+-----------------------+---------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|3      |2026-12-17 21:44:38.919|WRITE    |{numFiles -> 1, numOutputRows -> 1, numOutputBytes -> 8497}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+|2      |2026-12-17 21:44:36.978|MERGE    |{numTargetRowsCopied -> 0, numTargetRowsDeleted -> 0, numTargetFilesAdded -> 1, numTargetBytesAdded -> 8743, numTargetBytesRemoved -> 8124, numTargetDeletionVectorsAdded -> 0, numTargetRowsMatchedUpdated -> 1, executionTimeMs -> 2115, numTargetRowsInserted -> 1, numTargetRowsMatchedDeleted -> 0, numTargetDeletionVectorsUpdated -> 0, scanTimeMs -> 757, numTargetRowsUpdated -> 1, numOutputRows -> 2, numTargetDeletionVectorsRemoved -> 0, numTargetRowsNotMatchedBySourceUpdated -> 0, numTargetChangeFilesAdded -> 0, numSourceRows -> 2, numTargetFilesRemoved -> 1, numTargetRowsNotMatchedBySourceDeleted -> 0, rewriteTimeMs -> 375}|
+|1      |2026-12-17 21:44:33.865|WRITE    |{numFiles -> 2, numOutputRows -> 2, numOutputBytes -> 16261}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+|0      |2026-12-17 21:44:31.494|WRITE    |{numFiles -> 1, numOutputRows -> 1000, numOutputBytes -> 409665}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
++-------+-----------------------+---------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+Step 2 completed successfully.
+SUCCESS: The process with PID 34788 (child process of PID 18332) has been terminated.
+SUCCESS: The process with PID 18332 (child process of PID 23456) has been terminated.
+SUCCESS: The process with PID 23456 (child process of PID 5012) has been terminated.

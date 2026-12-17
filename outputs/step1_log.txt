@@ -1,0 +1,172 @@
+:: loading settings :: url = jar:file:/D:/big%20data/chicago-food-lakehouse/.venv/Lib/site-packages/pyspark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+=== Explicit Schema (with parsed date columns) ===
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- license_number: string (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_date_raw: string (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- location: string (nullable = true)
+ |-- inspection_date: date (nullable = true)
+ |-- inspection_year: integer (nullable = true)
+
+Dataset stats: total_rows=320014, range=2010-01-04 to 2026-12-16, null_dates=0
+
+Writing Parquet variants (this may take 1-2 minutes)...
+
+=== Storage Comparison ===
+Raw CSV:                         341.63 MB
+Parquet (unpartitioned, snappy): 97.23 MB | write: 6.4s
+Parquet (partitioned, snappy):   109.42 MB | 3.12x smaller (68.0% saved) | write: 4.35s
+Parquet (partitioned, gzip  ):   63.80 MB | 5.35x smaller (81.3% saved) | write: 14.25s
+Parquet (partitioned, zstd  ):   57.42 MB | 5.95x smaller (83.2% saved) | write: 10.4s
+
+=== Query Benchmark (CSV vs Partitioned Parquet Snappy | target_year=2025) ===
+[CSV - Q1_OutcomesByYearRisk] 3.796s | 388 rows
+[Parquet - Q1_OutcomesByYearRisk] 0.753s | 388 rows
+  => Speedup: 5.04x
+
+--- Execution Plan: CSV - Q2_SingleYearFacilityFails ---
+== Physical Plan ==
+AdaptiveSparkPlan (8)
++- TakeOrderedAndProject (7)
+   +- HashAggregate (6)
+      +- Exchange (5)
+         +- HashAggregate (4)
+            +- Project (3)
+               +- Filter (2)
+                  +- Scan csv  (1)
+
+
+(1) Scan csv 
+Output [3]: [Facility Type#4, Inspection Date#10, Results#12]
+Batched: false
+Location: InMemoryFileIndex [file:/D:/big data/chicago-food-lakehouse/data/raw/food_inspections.csv]
+PushedFilters: [IsNotNull(Results), EqualTo(Results,Fail)]
+ReadSchema: struct<Facility Type:string,Inspection Date:string,Results:string>
+
+(2) Filter
+Input [3]: [Facility Type#4, Inspection Date#10, Results#12]
+Condition : ((isnotnull(Results#12) AND (year(cast(gettimestamp(trim(Inspection Date#10, None), MM/dd/yyyy, TimestampType, Some(UTC), false) as date)) = 2025)) AND (Results#12 = Fail))
+
+(3) Project
+Output [1]: [Facility Type#4 AS facility_type#107]
+Input [3]: [Facility Type#4, Inspection Date#10, Results#12]
+
+(4) HashAggregate
+Input [1]: [facility_type#107]
+Keys [1]: [facility_type#107]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#689L]
+Results [2]: [facility_type#107, count#690L]
+
+(5) Exchange
+Input [2]: [facility_type#107, count#690L]
+Arguments: hashpartitioning(facility_type#107, 8), ENSURE_REQUIREMENTS, [plan_id=348]
+
+(6) HashAggregate
+Input [2]: [facility_type#107, count#690L]
+Keys [1]: [facility_type#107]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#685L]
+Results [2]: [facility_type#107, count(1)#685L AS count#686L]
+
+(7) TakeOrderedAndProject
+Input [2]: [facility_type#107, count#686L]
+Arguments: 15, [count#686L DESC NULLS LAST], [facility_type#107, count#686L]
+
+(8) AdaptiveSparkPlan
+Output [2]: [facility_type#107, count#686L]
+Arguments: isFinalPlan=false
+
+
+[CSV - Q2_SingleYearFacilityFails] 3.192s | 15 rows
+
+--- Execution Plan: Parquet - Q2_SingleYearFacilityFails ---
+== Physical Plan ==
+AdaptiveSparkPlan (8)
++- TakeOrderedAndProject (7)
+   +- HashAggregate (6)
+      +- Exchange (5)
+         +- HashAggregate (4)
+            +- Project (3)
+               +- Filter (2)
+                  +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [facility_type#574, results#582, inspection_year#588]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/big data/chicago-food-lakehouse/data/parquet/partitioned_snappy]
+PartitionFilters: [isnotnull(inspection_year#588), (inspection_year#588 = 2025)]
+PushedFilters: [IsNotNull(results), EqualTo(results,Fail)]
+ReadSchema: struct<facility_type:string,results:string>
+
+(2) Filter
+Input [3]: [facility_type#574, results#582, inspection_year#588]
+Condition : (isnotnull(results#582) AND (results#582 = Fail))
+
+(3) Project
+Output [1]: [facility_type#574]
+Input [3]: [facility_type#574, results#582, inspection_year#588]
+
+(4) HashAggregate
+Input [1]: [facility_type#574]
+Keys [1]: [facility_type#574]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#717L]
+Results [2]: [facility_type#574, count#718L]
+
+(5) Exchange
+Input [2]: [facility_type#574, count#718L]
+Arguments: hashpartitioning(facility_type#574, 8), ENSURE_REQUIREMENTS, [plan_id=407]
+
+(6) HashAggregate
+Input [2]: [facility_type#574, count#718L]
+Keys [1]: [facility_type#574]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#713L]
+Results [2]: [facility_type#574, count(1)#713L AS count#714L]
+
+(7) TakeOrderedAndProject
+Input [2]: [facility_type#574, count#714L]
+Arguments: 15, [count#714L DESC NULLS LAST], [facility_type#574, count#714L]
+
+(8) AdaptiveSparkPlan
+Output [2]: [facility_type#574, count#714L]
+Arguments: isFinalPlan=false
+
+
+[Parquet - Q2_SingleYearFacilityFails] 0.314s | 15 rows
+  Sample top 5 rows:
+    {'facility_type': 'Restaurant', 'count': 2423}
+    {'facility_type': 'Grocery Store', 'count': 325}
+    {'facility_type': 'School', 'count': 259}
+    {'facility_type': "Children's Services Facility", 'count': 92}
+    {'facility_type': 'Bakery', 'count': 51}
+  => Speedup: 10.18x
+[CSV - Q3_ZipFailRate] 3.391s | 15 rows
+[Parquet - Q3_ZipFailRate] 0.492s | 15 rows
+  Sample top 5 rows:
+    {'zip': '60827', 'total': 255, 'fails': 72, 'fail_rate_pct': 28.24}
+    {'zip': '60619', 'total': 6331, 'fails': 1600, 'fail_rate_pct': 25.27}
+    {'zip': '60628', 'total': 5674, 'fails': 1392, 'fail_rate_pct': 24.53}
+    {'zip': '60620', 'total': 6014, 'fails': 1474, 'fail_rate_pct': 24.51}
+    {'zip': '60636', 'total': 3704, 'fails': 869, 'fail_rate_pct': 23.46}
+  => Speedup: 6.9x
+
+Saved benchmark summary to D:\big data\chicago-food-lakehouse\outputs\step1_benchmarks.json
+SUCCESS: The process with PID 27276 (child process of PID 15724) has been terminated.
+SUCCESS: The process with PID 15724 (child process of PID 6528) has been terminated.
+SUCCESS: The process with PID 6528 (child process of PID 10352) has been terminated.

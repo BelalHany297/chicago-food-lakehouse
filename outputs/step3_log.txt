@@ -1,0 +1,133 @@
+:: loading settings :: url = jar:file:/D:/big%20data/chicago-food-lakehouse/.venv/Lib/site-packages/pyspark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+=== Headline KPIs (rates computed over Pass / Fail / Pass w/ Conditions) ===
++-----------------+-------------------+-------------+-------------+------------------------+-----------------------------+----------------------+-------------------+
+|total_inspections|decided_inspections|pass_rate_pct|fail_rate_pct|pass_with_conditions_pct|avg_violations_per_inspection|avg_violations_on_fail|risk1_fail_rate_pct|
++-----------------+-------------------+-------------+-------------+------------------------+-----------------------------+----------------------+-------------------+
+|320014           |274631             |60.34        |22.43        |17.23                   |3.23                         |6.25                  |21.84              |
++-----------------+-------------------+-------------+-------------+------------------------+-----------------------------+----------------------+-------------------+
+
+=== Outcomes by Year (2010-2026) ===
+results          Fail   Pass  Pass w/ Conditions
+inspection_year                                 
+2010             4503  11454                1425
+2011             4355  11713                1516
+2012             3642  10845                1531
+2013             3349  11964                1755
+2014             3719  12593                2309
+2015             3607  12127                2158
+2016             4298  12928                2634
+2017             4121  12239                2139
+2018             3318   6371                5160
+2019             3612   4568                7941
+2020             2935   5736                3929
+2021             3035   6919                3185
+2022             3554   8229                2503
+2023             3835   9224                2354
+2024             3481   9908                2606
+2025             3391  10388                2281
+2026             2850   8499                1895
+
+=== Outcomes by Risk ===
++---------------+------+--------+--------+--------+
+|risk           |total |pass_pct|fail_pct|cond_pct|
++---------------+------+--------+--------+--------+
+|Risk 1 (High)  |208973|60.54   |21.84   |17.62   |
+|Risk 2 (Medium)|47804 |59.90   |22.51   |17.59   |
+|Risk 3 (Low)   |17812 |59.19   |29.03   |11.78   |
+|Unknown        |36    |38.89   |61.11   |0.00    |
+|All            |6     |16.67   |83.33   |0.00    |
++---------------+------+--------+--------+--------+
+
+
+=== Highest Fail-Rate Facility Types (n >= 500) ===
++---------------------+-----------------+------+-----+---------------+-------------+
+|facility_type        |total_inspections|passes|fails|pass_conditions|fail_rate_pct|
++---------------------+-----------------+------+-----+---------------+-------------+
+|Unknown              |744              |307   |394  |43             |52.96        |
+|Liquor               |1178             |623   |433  |122            |36.76        |
+|Wholesale            |544              |332   |200  |12             |36.76        |
+|Mobile Food Dispenser|884              |580   |265  |39             |29.98        |
+|Mobile Food Preparer |1201             |725   |334  |142            |27.81        |
+|Daycare Combo 1586   |520              |336   |137  |47             |26.35        |
+|Grocery Store        |33043            |18929 |8625 |5489           |26.10        |
+|Long Term Care       |2322             |1343  |574  |405            |24.72        |
+|Bakery               |3952             |2347  |972  |633            |24.60        |
+|Daycare (2 - 6 Years)|2847             |1987  |636  |224            |22.34        |
+|School               |19356            |13228 |4325 |1803           |22.34        |
+|Restaurant           |186633           |110570|40504|35559          |21.70        |
++---------------------+-----------------+------+-----+---------------+-------------+
+
+
+=== Highest Fail-Rate Risk x Facility Combos (from Gold, n >= 500) ===
++---------------+---------------------+-----------------+-----+-------------+
+|risk           |facility_type        |total_inspections|fails|fail_rate_pct|
++---------------+---------------------+-----------------+-----+-------------+
+|Risk 3 (Low)   |Liquor               |1115             |413  |37.04        |
+|Risk 3 (Low)   |Grocery Store        |11090            |3206 |28.91        |
+|Risk 2 (Medium)|Grocery Store        |9964             |2793 |28.03        |
+|Risk 3 (Low)   |Mobile Food Dispenser|769              |215  |27.96        |
+|Risk 2 (Medium)|Mobile Food Preparer |1147             |314  |27.38        |
+|Risk 1 (High)  |Daycare Combo 1586   |519              |137  |26.4         |
+|Risk 2 (Medium)|Bakery               |2064             |511  |24.76        |
+|Risk 1 (High)  |Long Term Care       |2321             |574  |24.73        |
+|Risk 3 (Low)   |Restaurant           |2227             |545  |24.47        |
+|Risk 1 (High)  |Bakery               |1865             |456  |24.45        |
++---------------+---------------------+-----------------+-----+-------------+
+
+
+=== Top 10 ZIP Codes by Fail Rate (n >= 500) ===
++-----+-----+-----+-------------+
+|zip  |total|fails|fail_rate_pct|
++-----+-----+-----+-------------+
+|60619|5385 |1600 |29.71        |
+|60628|4909 |1392 |28.36        |
+|60620|5220 |1474 |28.24        |
+|60651|3828 |1079 |28.19        |
+|60636|3116 |869  |27.89        |
+|60621|2359 |652  |27.64        |
+|60644|3303 |897  |27.16        |
+|60624|2882 |780  |27.06        |
+|60639|7259 |1929 |26.57        |
+|60623|6392 |1687 |26.39        |
++-----+-----+-----+-------------+
+
+
+=== Top 10 Most Frequent Violations (from Gold) ===
++--------------+------------------------------------------------------------------------------------------------------------------------+--------------+---------------------+
+|violation_code|violation_title                                                                                                         |total_mentions|in_failed_inspections|
++--------------+------------------------------------------------------------------------------------------------------------------------+--------------+---------------------+
+|55            |55. PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN                                                                   |87135         |28312                |
+|34            |34. FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COVING INSTALLED, DUST-LESS CLEANING METHODS USED               |71794         |19371                |
+|35            |35. WALLS, CEILINGS, ATTACHED EQUIPMENT CONSTRUCTED PER CODE: GOOD REPAIR, SURFACES CLEAN AND DUST-LESS CLEANING METHODS|64783         |18257                |
+|33            |33. FOOD AND NON-FOOD CONTACT EQUIPMENT UTENSILS CLEAN, FREE OF ABRASIVE DETERGENTS                                     |62915         |16445                |
+|32            |32. FOOD AND NON-FOOD CONTACT SURFACES PROPERLY DESIGNED, CONSTRUCTED AND MAINTAINED                                    |54851         |15019                |
+|38            |38. VENTILATION: ROOMS AND EQUIPMENT VENTED AS REQUIRED: PLUMBING: INSTALLED AND MAINTAINED                             |54197         |15529                |
+|47            |47. FOOD & NON-FOOD CONTACT SURFACES CLEANABLE, PROPERLY DESIGNED, CONSTRUCTED & USED                                   |40087         |12680                |
+|41            |41. PREMISES MAINTAINED FREE OF LITTER, UNNECESSARY ARTICLES, CLEANING  EQUIPMENT PROPERLY STORED                       |33319         |10667                |
+|49            |49. NON-FOOD/FOOD CONTACT SURFACES CLEAN                                                                                |31650         |10616                |
+|10            |10. ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE                                                         |29113         |14936                |
++--------------+------------------------------------------------------------------------------------------------------------------------+--------------+---------------------+
+
+
+=== Violations Most Strongly Associated with Failures (n >= 1000) ===
++--------------+------------------------------------------------------------------------------------------------------------------------------------------+----------+------------+--------------+
+|violation_code|violation_title                                                                                                                           |total_seen|seen_in_fail|fail_share_pct|
++--------------+------------------------------------------------------------------------------------------------------------------------------------------+----------+------------+--------------+
+|18            |18. NO EVIDENCE OF RODENT OR INSECT OUTER OPENINGS PROTECTED/RODENT PROOFED, A WRITTEN LOG SHALL BE MAINTAINED AVAILABLE TO THE INSPECTORS|16856     |16432       |97.48         |
+|24            |24. DISH WASHING FACILITIES: PROPERLY DESIGNED, CONSTRUCTED, MAINTAINED, INSTALLED, LOCATED AND OPERATED                                  |3211      |2993        |93.21         |
+|26            |26. ADEQUATE NUMBER, CONVENIENT, ACCESSIBLE, PROPERLY DESIGNED AND INSTALLED                                                              |1430      |1331        |93.08         |
+|22            |22. DISH MACHINES: PROVIDED WITH ACCURATE THERMOMETERS, CHEMICAL TEST KITS AND SUITABLE GAUGE COCK                                        |1129      |1039        |92.03         |
+|29            |29. PREVIOUS MINOR VIOLATION(S) CORRECTED 7-42-090                                                                                        |6050      |5548        |91.70         |
+|19            |19. OUTSIDE GARBAGE WASTE GREASE AND STORAGE AREA; CLEAN, RODENT PROOF, ALL CONTAINERS COVERED                                            |4248      |3887        |91.50         |
+|59            |59. PREVIOUS PRIORITY FOUNDATION VIOLATION CORRECTED                                                                                      |1887      |1689        |89.51         |
+|9             |9. WATER SOURCE: SAFE, HOT & COLD UNDER CITY PRESSURE                                                                                     |1646      |1343        |81.59         |
+|50            |50. HOT & COLD WATER AVAILABLE; ADEQUATE PRESSURE                                                                                         |1522      |1217        |79.96         |
+|11            |11. ADEQUATE NUMBER, CONVENIENT, ACCESSIBLE, DESIGNED, AND MAINTAINED                                                                     |3586      |2849        |79.45         |
++--------------+------------------------------------------------------------------------------------------------------------------------------------------+----------+------------+--------------+
+
+
+Saved CSV tables to D:\big data\chicago-food-lakehouse\outputs and 4 charts to D:\big data\chicago-food-lakehouse\outputs\charts
+Step 3 completed successfully.
+SUCCESS: The process with PID 12172 (child process of PID 31168) has been terminated.
+SUCCESS: The process with PID 31168 (child process of PID 22404) has been terminated.
+SUCCESS: The process with PID 22404 (child process of PID 8812) has been terminated.

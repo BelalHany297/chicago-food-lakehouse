@@ -1,0 +1,41 @@
+{
+  "batches": {
+    "batch1": {
+      "start": "2010-01-04",
+      "end": "2015-05-20",
+      "rows": 105618
+    },
+    "batch2": {
+      "after": "2015-05-20",
+      "end": "2020-09-22",
+      "rows": 105569
+    },
+    "batch3": {
+      "after": "2020-09-22",
+      "end": "2026-12-16",
+      "rows": 108827
+    }
+  },
+  "counts": {
+    "after_batch1": 105618,
+    "after_batch2": 211187,
+    "after_batch3": 320014,
+    "after_batch2_rerun": 320014,
+    "distinct_ids_final": 320014
+  },
+  "optimizations": {
+    "partition_pruning": {
+      "target_year": 2025,
+      "before_s": 0.1511,
+      "after_s": 0.1104
+    },
+    "broadcast_join": {
+      "before_smj_s": 13.199,
+      "after_bhj_s": 13.1972
+    },
+    "caching_3_queries": {
+      "before_uncached_s": 0.4881,
+      "after_cached_s": 0.507
+    }
+  }
+}

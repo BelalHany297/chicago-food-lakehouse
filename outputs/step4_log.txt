@@ -1,0 +1,362 @@
+:: loading settings :: url = jar:file:/D:/big%20data/chicago-food-lakehouse/.venv/Lib/site-packages/pyspark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+=== Incremental Loading (3 Date-Based Batches) ===
+Batch 1 [2010-01-04 .. 2015-05-20]: 105618 rows
+Batch 2 (2015-05-20 .. 2020-09-22]: 105569 rows
+Batch 3 (2020-09-22 .. 2026-12-16]: 108827 rows
+After Batch 1 (initial overwrite):   105618 rows
+After Batch 2 (incremental MERGE):   211187 rows
+After Batch 3 (incremental MERGE):   320014 rows
+Idempotency PASSED (Batch 2 rerun):  rows=320014, distinct_ids=320014
+
+=== Incremental Table History ===
++-------+-----------------------+---------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|version|timestamp              |operation|operationMetrics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
++-------+-----------------------+---------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|3      |2026-12-17 21:52:23.2  |MERGE    |{numTargetRowsCopied -> 0, numTargetRowsDeleted -> 0, numTargetFilesAdded -> 6, numTargetBytesAdded -> 40296987, numTargetBytesRemoved -> 40291740, numTargetDeletionVectorsAdded -> 0, numTargetRowsMatchedUpdated -> 105569, executionTimeMs -> 3057, numTargetRowsInserted -> 0, numTargetRowsMatchedDeleted -> 0, numTargetDeletionVectorsUpdated -> 0, scanTimeMs -> 859, numTargetRowsUpdated -> 105569, numOutputRows -> 105569, numTargetDeletionVectorsRemoved -> 0, numTargetRowsNotMatchedBySourceUpdated -> 0, numTargetChangeFilesAdded -> 0, numSourceRows -> 105569, numTargetFilesRemoved -> 6, numTargetRowsNotMatchedBySourceDeleted -> 0, rewriteTimeMs -> 2193}|
+|2      |2026-12-17 21:52:19.132|MERGE    |{numTargetRowsCopied -> 0, numTargetRowsDeleted -> 0, numTargetFilesAdded -> 7, numTargetBytesAdded -> 38143946, numTargetBytesRemoved -> 0, numTargetDeletionVectorsAdded -> 0, numTargetRowsMatchedUpdated -> 0, executionTimeMs -> 2260, numTargetRowsInserted -> 108827, numTargetRowsMatchedDeleted -> 0, numTargetDeletionVectorsUpdated -> 0, scanTimeMs -> 747, numTargetRowsUpdated -> 0, numOutputRows -> 108827, numTargetDeletionVectorsRemoved -> 0, numTargetRowsNotMatchedBySourceUpdated -> 0, numTargetChangeFilesAdded -> 0, numSourceRows -> 108827, numTargetFilesRemoved -> 0, numTargetRowsNotMatchedBySourceDeleted -> 0, rewriteTimeMs -> 1510}            |
+|1      |2026-12-17 21:52:15.875|MERGE    |{numTargetRowsCopied -> 0, numTargetRowsDeleted -> 0, numTargetFilesAdded -> 6, numTargetBytesAdded -> 40291740, numTargetBytesRemoved -> 0, numTargetDeletionVectorsAdded -> 0, numTargetRowsMatchedUpdated -> 0, executionTimeMs -> 2439, numTargetRowsInserted -> 105569, numTargetRowsMatchedDeleted -> 0, numTargetDeletionVectorsUpdated -> 0, scanTimeMs -> 1200, numTargetRowsUpdated -> 0, numOutputRows -> 105569, numTargetDeletionVectorsRemoved -> 0, numTargetRowsNotMatchedBySourceUpdated -> 0, numTargetChangeFilesAdded -> 0, numSourceRows -> 105569, numTargetFilesRemoved -> 0, numTargetRowsNotMatchedBySourceDeleted -> 0, rewriteTimeMs -> 1233}           |
+|0      |2026-12-17 21:52:12.206|WRITE    |{numFiles -> 30, numOutputRows -> 105618, numOutputBytes -> 37827080}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
++-------+-----------------------+---------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
+=== Optimization A: Partition Pruning (inspection_year = 2025) ===
+
+--- explain('formatted'): BEFORE - Unpartitioned Parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (7)
++- HashAggregate (6)
+   +- Exchange (5)
+      +- HashAggregate (4)
+         +- Project (3)
+            +- Filter (2)
+               +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [2]: [risk#10942, inspection_year#10955]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/big data/chicago-food-lakehouse/data/parquet/unpartitioned]
+PushedFilters: [IsNotNull(inspection_year), EqualTo(inspection_year,2025)]
+ReadSchema: struct<risk:string,inspection_year:int>
+
+(2) Filter
+Input [2]: [risk#10942, inspection_year#10955]
+Condition : (isnotnull(inspection_year#10955) AND (inspection_year#10955 = 2025))
+
+(3) Project
+Output [1]: [risk#10942]
+Input [2]: [risk#10942, inspection_year#10955]
+
+(4) HashAggregate
+Input [1]: [risk#10942]
+Keys [1]: [risk#10942]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#11037L]
+Results [2]: [risk#10942, count#11038L]
+
+(5) Exchange
+Input [2]: [risk#10942, count#11038L]
+Arguments: hashpartitioning(risk#10942, 8), ENSURE_REQUIREMENTS, [plan_id=2697]
+
+(6) HashAggregate
+Input [2]: [risk#10942, count#11038L]
+Keys [1]: [risk#10942]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#11033L]
+Results [2]: [risk#10942, count(1)#11033L AS count#11034L]
+
+(7) AdaptiveSparkPlan
+Output [2]: [risk#10942, count#11034L]
+Arguments: isFinalPlan=false
+
+
+[BEFORE - Unpartitioned Parquet] 0.151s (5 rows)
+
+--- explain('formatted'): AFTER - Partitioned Parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (6)
++- HashAggregate (5)
+   +- Exchange (4)
+      +- HashAggregate (3)
+         +- Project (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [2]: [risk#10980, inspection_year#10993]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/big data/chicago-food-lakehouse/data/parquet/partitioned_snappy]
+PartitionFilters: [isnotnull(inspection_year#10993), (inspection_year#10993 = 2025)]
+ReadSchema: struct<risk:string>
+
+(2) Project
+Output [1]: [risk#10980]
+Input [2]: [risk#10980, inspection_year#10993]
+
+(3) HashAggregate
+Input [1]: [risk#10980]
+Keys [1]: [risk#10980]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#11063L]
+Results [2]: [risk#10980, count#11064L]
+
+(4) Exchange
+Input [2]: [risk#10980, count#11064L]
+Arguments: hashpartitioning(risk#10980, 8), ENSURE_REQUIREMENTS, [plan_id=2752]
+
+(5) HashAggregate
+Input [2]: [risk#10980, count#11064L]
+Keys [1]: [risk#10980]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#11059L]
+Results [2]: [risk#10980, count(1)#11059L AS count#11060L]
+
+(6) AdaptiveSparkPlan
+Output [2]: [risk#10980, count#11060L]
+Arguments: isFinalPlan=false
+
+
+[AFTER - Partitioned Parquet] 0.110s (5 rows)
+Partition Pruning timing: 0.151s -> 0.110s
+
+=== Optimization B: SortMergeJoin vs BroadcastHashJoin ===
+
+--- explain('formatted'): BEFORE - SortMergeJoin ---
+== Physical Plan ==
+AdaptiveSparkPlan (15)
++- HashAggregate (14)
+   +- Exchange (13)
+      +- HashAggregate (12)
+         +- Project (11)
+            +- SortMergeJoin LeftOuter (10)
+               :- Sort (4)
+               :  +- Exchange (3)
+               :     +- Project (2)
+               :        +- Scan parquet  (1)
+               +- Sort (9)
+                  +- Exchange (8)
+                     +- Project (7)
+                        +- Filter (6)
+                           +- Scan ExistingRDD (5)
+
+
+(1) Scan parquet 
+Output [3]: [risk#53, results#59, inspection_year#65]
+Batched: true
+Location: PreparedDeltaFileIndex [file:/D:/big data/chicago-food-lakehouse/data/delta/silver_inspections]
+ReadSchema: struct<risk:string,results:string>
+
+(2) Project
+Output [2]: [risk#53, results#59]
+Input [3]: [risk#53, results#59, inspection_year#65]
+
+(3) Exchange
+Input [2]: [risk#53, results#59]
+Arguments: hashpartitioning(risk#53, 8), ENSURE_REQUIREMENTS, [plan_id=2850]
+
+(4) Sort
+Input [2]: [risk#53, results#59]
+Arguments: [risk#53 ASC NULLS FIRST], false, 0
+
+(5) Scan ExistingRDD
+Output [3]: [risk#11065, priority_rank#11066L, cadence_label#11067]
+Arguments: [risk#11065, priority_rank#11066L, cadence_label#11067], MapPartitionsRDD[343] at applySchemaToPythonRDD at <unknown>:0, ExistingRDD, UnknownPartitioning(0)
+
+(6) Filter
+Input [3]: [risk#11065, priority_rank#11066L, cadence_label#11067]
+Condition : isnotnull(risk#11065)
+
+(7) Project
+Output [2]: [risk#11065, cadence_label#11067]
+Input [3]: [risk#11065, priority_rank#11066L, cadence_label#11067]
+
+(8) Exchange
+Input [2]: [risk#11065, cadence_label#11067]
+Arguments: hashpartitioning(risk#11065, 8), ENSURE_REQUIREMENTS, [plan_id=2851]
+
+(9) Sort
+Input [2]: [risk#11065, cadence_label#11067]
+Arguments: [risk#11065 ASC NULLS FIRST], false, 0
+
+(10) SortMergeJoin
+Left keys [1]: [risk#53]
+Right keys [1]: [risk#11065]
+Join type: LeftOuter
+Join condition: None
+
+(11) Project
+Output [2]: [results#59, cadence_label#11067]
+Input [4]: [risk#53, results#59, risk#11065, cadence_label#11067]
+
+(12) HashAggregate
+Input [2]: [results#59, cadence_label#11067]
+Keys [2]: [cadence_label#11067, results#59]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#11230L]
+Results [3]: [cadence_label#11067, results#59, count#11231L]
+
+(13) Exchange
+Input [3]: [cadence_label#11067, results#59, count#11231L]
+Arguments: hashpartitioning(cadence_label#11067, results#59, 8), ENSURE_REQUIREMENTS, [plan_id=2858]
+
+(14) HashAggregate
+Input [3]: [cadence_label#11067, results#59, count#11231L]
+Keys [2]: [cadence_label#11067, results#59]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#11119L]
+Results [3]: [cadence_label#11067, results#59, count(1)#11119L AS count#11120L]
+
+(15) AdaptiveSparkPlan
+Output [3]: [cadence_label#11067, results#59, count#11120L]
+Arguments: isFinalPlan=false
+
+
+[BEFORE - SortMergeJoin] 13.199s (33 rows)
+
+--- explain('formatted'): AFTER - BroadcastHashJoin ---
+== Physical Plan ==
+AdaptiveSparkPlan (12)
++- HashAggregate (11)
+   +- Exchange (10)
+      +- HashAggregate (9)
+         +- Project (8)
+            +- BroadcastHashJoin LeftOuter BuildRight (7)
+               :- Project (2)
+               :  +- Scan parquet  (1)
+               +- BroadcastExchange (6)
+                  +- Project (5)
+                     +- Filter (4)
+                        +- Scan ExistingRDD (3)
+
+
+(1) Scan parquet 
+Output [3]: [risk#53, results#59, inspection_year#65]
+Batched: true
+Location: PreparedDeltaFileIndex [file:/D:/big data/chicago-food-lakehouse/data/delta/silver_inspections]
+ReadSchema: struct<risk:string,results:string>
+
+(2) Project
+Output [2]: [risk#53, results#59]
+Input [3]: [risk#53, results#59, inspection_year#65]
+
+(3) Scan ExistingRDD
+Output [3]: [risk#11065, priority_rank#11066L, cadence_label#11067]
+Arguments: [risk#11065, priority_rank#11066L, cadence_label#11067], MapPartitionsRDD[343] at applySchemaToPythonRDD at <unknown>:0, ExistingRDD, UnknownPartitioning(0)
+
+(4) Filter
+Input [3]: [risk#11065, priority_rank#11066L, cadence_label#11067]
+Condition : isnotnull(risk#11065)
+
+(5) Project
+Output [2]: [risk#11065, cadence_label#11067]
+Input [3]: [risk#11065, priority_rank#11066L, cadence_label#11067]
+
+(6) BroadcastExchange
+Input [2]: [risk#11065, cadence_label#11067]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=3082]
+
+(7) BroadcastHashJoin
+Left keys [1]: [risk#53]
+Right keys [1]: [risk#11065]
+Join type: LeftOuter
+Join condition: None
+
+(8) Project
+Output [2]: [results#59, cadence_label#11067]
+Input [4]: [risk#53, results#59, risk#11065, cadence_label#11067]
+
+(9) HashAggregate
+Input [2]: [results#59, cadence_label#11067]
+Keys [2]: [cadence_label#11067, results#59]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#11391L]
+Results [3]: [cadence_label#11067, results#59, count#11392L]
+
+(10) Exchange
+Input [3]: [cadence_label#11067, results#59, count#11392L]
+Arguments: hashpartitioning(cadence_label#11067, results#59, 8), ENSURE_REQUIREMENTS, [plan_id=3087]
+
+(11) HashAggregate
+Input [3]: [cadence_label#11067, results#59, count#11392L]
+Keys [2]: [cadence_label#11067, results#59]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#11280L]
+Results [3]: [cadence_label#11067, results#59, count(1)#11280L AS count#11281L]
+
+(12) AdaptiveSparkPlan
+Output [3]: [cadence_label#11067, results#59, count#11281L]
+Arguments: isFinalPlan=false
+
+
+[AFTER - BroadcastHashJoin] 13.197s (33 rows)
+Broadcast Join timing: 13.199s -> 13.197s
+
+=== Optimization C: Caching (3 repeated aggregations) ===
+[BEFORE - Uncached 3 queries] 0.488s
+
+--- explain('formatted'): Cached Plan (look for InMemoryTableScan) ---
+== Physical Plan ==
+AdaptiveSparkPlan (9)
++- HashAggregate (8)
+   +- Exchange (7)
+      +- HashAggregate (6)
+         +- InMemoryTableScan (1)
+               +- InMemoryRelation (2)
+                     +- * Project (5)
+                        +- * ColumnarToRow (4)
+                           +- Scan parquet  (3)
+
+
+(1) InMemoryTableScan
+Output [1]: [risk#10980]
+Arguments: [risk#10980]
+
+(2) InMemoryRelation
+Arguments: [inspection_year#10993, risk#10980, facility_type#10979, results#10987, zip#10984], CachedRDDBuilder(org.apache.spark.sql.execution.columnar.DefaultCachedBatchSerializer@6bf6e6,StorageLevel(disk, memory, deserialized, 1 replicas),*(1) Project [inspection_year#10993, risk#10980, facility_type#10979, results#10987, zip#10984]
++- *(1) ColumnarToRow
+   +- FileScan parquet [facility_type#10979,risk#10980,zip#10984,results#10987,inspection_year#10993] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/D:/big data/chicago-food-lakehouse/data/parquet/partitioned_snappy], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<facility_type:string,risk:string,zip:string,results:string>
+,None)
+
+(3) Scan parquet 
+Output [5]: [facility_type#10979, risk#10980, zip#10984, results#10987, inspection_year#10993]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/big data/chicago-food-lakehouse/data/parquet/partitioned_snappy]
+ReadSchema: struct<facility_type:string,risk:string,zip:string,results:string>
+
+(4) ColumnarToRow [codegen id : 1]
+Input [5]: [facility_type#10979, risk#10980, zip#10984, results#10987, inspection_year#10993]
+
+(5) Project [codegen id : 1]
+Output [5]: [inspection_year#10993, risk#10980, facility_type#10979, results#10987, zip#10984]
+Input [5]: [facility_type#10979, risk#10980, zip#10984, results#10987, inspection_year#10993]
+
+(6) HashAggregate
+Input [1]: [risk#10980]
+Keys [1]: [risk#10980]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#11676L]
+Results [2]: [risk#10980, count#11677L]
+
+(7) Exchange
+Input [2]: [risk#10980, count#11677L]
+Arguments: hashpartitioning(risk#10980, 8), ENSURE_REQUIREMENTS, [plan_id=3394]
+
+(8) HashAggregate
+Input [2]: [risk#10980, count#11677L]
+Keys [1]: [risk#10980]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#11597L]
+Results [2]: [risk#10980, count(1)#11597L AS count#11598L]
+
+(9) AdaptiveSparkPlan
+Output [2]: [risk#10980, count#11598L]
+Arguments: isFinalPlan=false
+
+
+[AFTER - Cached 3 queries] 0.507s
+
+Saved Step 4 summary to D:\big data\chicago-food-lakehouse\outputs\step4_benchmarks.json
+Step 4 completed successfully.
+SUCCESS: The process with PID 34336 (child process of PID 20732) has been terminated.
+SUCCESS: The process with PID 20732 (child process of PID 1376) has been terminated.
+SUCCESS: The process with PID 1376 (child process of PID 33684) has been terminated.
